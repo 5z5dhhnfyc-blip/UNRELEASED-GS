@@ -17,6 +17,8 @@ jobs:
     defaults:
       run:
         shell: bash
+    env:
+      VERSION: 0.3.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -24,14 +26,25 @@ jobs:
           node-version: 24
       - run: npm install
       # Every run gets a higher version number, which is how the app knows it is newer.
-      - run: npm version "0.3.${{ github.run_number }}" --no-git-tag-version
+      - run: npm version "$VERSION" --no-git-tag-version
       - run: npm test
       - run: npm run build
-      - run: >
-          npx electron-builder --win --publish always
+      - name: Build installer
+        run: >
+          npx electron-builder --win --publish never
           --config.publish.provider=github
           --config.publish.owner=${{ github.repository_owner }}
           --config.publish.repo=${{ github.event.repository.name }}
-          --config.publish.releaseType=release
+      # GitHub's own tool uploads the installer and the file the app reads to find updates.
+      - name: Publish release
+        run: >
+          gh release create "v$VERSION"
+          release/UNRELEASED-GS-Setup.exe
+          release/UNRELEASED-GS-Setup.exe.blockmap
+          release/latest.yml
+          --title "UNRELEASED GS $VERSION"
+          --notes "Automatic build"
+          --target "$GITHUB_SHA"
+          --latest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
