@@ -1,0 +1,54 @@
+{
+  "name": "unreleased-gs",
+  "productName": "UNRELEASED GS",
+  "version": "0.3.0",
+  "description": "A local music library and player for unreleased music",
+  "main": "dist/main.js",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/build.mjs --tests && node --test dist-tests/core.test.js",
+    "dist": "npm run build && electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "music-metadata": "^11.0.0",
+    "electron-updater": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "electron": "^45.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.9.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "author": "Jehue",
+  "build": {
+    "appId": "com.unreleasedgs.app",
+    "productName": "UNRELEASED GS",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "!dist/**/*.map",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "artifactName": "UNRELEASED-GS-Setup.${ext}",
+      "createDesktopShortcut": "always"
+    }
+  }
+}
