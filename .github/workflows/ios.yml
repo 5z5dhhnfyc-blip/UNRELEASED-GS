@@ -1,9 +1,7 @@
 name: iPhone
 
 on:
-  push:
-    branches: [main]
-    paths: ['mobile/**', 'src/renderer/**', 'src/shared/**', '.github/workflows/ios.yml']
+  # Manual only: the iPhone web app (web.yml) is the normal route.
   workflow_dispatch:
 
 permissions:

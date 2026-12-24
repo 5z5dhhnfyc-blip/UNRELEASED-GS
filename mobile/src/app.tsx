@@ -7,6 +7,14 @@ import { Player } from '../../src/renderer/player'
 import * as store from './store'
 import type { Song } from './store'
 
+// The same screens run as a home-screen web app and inside the .ipa.
+const native = 'Capacitor' in window
+const installed = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+// Keeps music going with the silent switch on and the screen locked, where iOS supports it.
+const session = (navigator as { audioSession?: { type: string } }).audioSession
+if (session) session.type = 'playback'
+if (!native && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
+
 // The shared artwork component asks window.gs for image addresses.
 window.gs = { artUrl: store.artUrl } as Bridge
 
@@ -188,8 +196,11 @@ function App() {
           <p>{plural(all.length, 'song')}, using {(all.reduce((n, s) => n + s.size, 0) / 1048576).toFixed(1)} MB.</p>
           <p className="muted">Songs are copied into this app and stay on this iPhone. Deleting the app deletes them,
             so keep your original files.</p>
-          <p className="muted">A free Apple ID install expires after 7 days. Refresh it in AltStore.</p>
+          {native && <p className="muted">A free Apple ID install expires after 7 days. Refresh it in AltStore.</p>}
         </> : <>
+          {!native && !installed && <p className="hint">Before adding songs, tap Share in Safari, then
+            <strong> Add to Home Screen</strong>, and open the app from that icon. Songs added here in the browser
+            may not show up there.</p>}
           <input type="search" aria-label="Search" placeholder="Search" value={query} onChange={e => setQuery(e.target.value)} />
           <div className="bar">
             {tab === 'library' && <ImportButton onFiles={importFiles} />}

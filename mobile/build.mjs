@@ -12,3 +12,4 @@ await build({
 })
 cpSync('src/index.html', 'www/index.html')
 cpSync('src/mobile.css', 'www/mobile.css')
+cpSync('src/public', 'www', { recursive: true })

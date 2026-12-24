@@ -1,0 +1,36 @@
+name: iPhone web app
+
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'src/renderer/**', 'src/shared/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install && npm run build
+        working-directory: mobile
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: mobile/www
+      - id: deploy
+        uses: actions/deploy-pages@v4

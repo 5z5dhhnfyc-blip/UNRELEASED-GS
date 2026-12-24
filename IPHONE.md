@@ -1,24 +1,24 @@
-# UNRELEASED GS on iPhone
+# UNRELEASED GS on iPhone (web app)
 
-## Get the app file
-1. Run `upload.bat` with the newest zip.
-2. On GitHub, open **Actions** and wait for **iPhone** to get a green check.
-3. Open **Releases**, find **iPhone build**, and download `UNRELEASED-GS.ipa`.
+No Mac, cable or AltStore needed.
 
-## One-time setup
-1. On the PC, install AltServer (AltStore Classic) from https://altstore.io and follow its Windows guide. It lists the Apple software it needs.
-2. Connect the iPhone by cable, unlock it and tap **Trust**.
-3. From the AltServer tray icon, choose **Install AltStore**, pick your iPhone and sign in with your Apple ID.
-4. On the iPhone: Settings > General > VPN & Device Management > trust your Apple ID. Then Settings > Privacy & Security > turn on **Developer Mode** (the phone restarts).
+## Set up GitHub once
+In your repository open **Settings > Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**.
 
-## Install UNRELEASED GS
-Get the `.ipa` onto the iPhone (for example, download it in Safari from the Releases page). In AltStore open **My Apps**, tap **+**, and choose the file.
+## Publish
+Run `upload.bat` with the newest zip. Under **Actions**, wait for **iPhone web app** to get a green check.
 
-## Keep it working
-A free Apple ID signature lasts 7 days. With AltServer running on the PC and both on the same Wi-Fi, open AltStore and tap **Refresh All**. Refreshing keeps your songs. Deleting the app erases them.
+## Install on the iPhone
+1. In **Safari**, open `https://5z5dhhnfyc-blip.github.io/UNRELEASED-GS/`
+2. Tap **Share**, then **Add to Home Screen**.
+3. Open it from the new icon, then add your songs.
 
-## Updating
-Download the newer `.ipa` and add it in AltStore again, over the existing app. Do not delete the app first.
+## Good to know
+- Songs stay on the iPhone. They are never uploaded. The app's page itself is public.
+- Keep your original files. Removing the icon or clearing website data can delete the songs.
+- Updates arrive by themselves: after a new upload, close the app fully and reopen it.
+- Background playback depends on iOS and can be less reliable than in a native app.
+- Playlists, AutoMix and the metadata editor are not in the iPhone app yet.
 
-## In this version
-Import from Files, library, search, favorites, queue, full-screen player and lock screen controls. Playlists, AutoMix and the metadata editor are not in the iPhone app yet.
+## The .ipa route
+The **iPhone** workflow still builds an `.ipa` for AltStore. It only runs when you start it from the Actions tab.
