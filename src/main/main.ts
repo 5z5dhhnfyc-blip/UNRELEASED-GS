@@ -8,7 +8,7 @@ import { serveFile } from './stream'
 import { startUpdater } from './updater'
 
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'gs', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true } }
+  { scheme: 'gs', privileges: { standard: true, secure: true, stream: true, supportFetchAPI: true, corsEnabled: true } }
 ])
 
 let window: BrowserWindow | null = null

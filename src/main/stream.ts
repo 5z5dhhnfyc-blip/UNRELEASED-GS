@@ -16,7 +16,8 @@ export async function serveFile(path: string, range: string | null): Promise<Res
 
   const headers: Record<string, string> = {
     'Content-Type': TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream',
-    'Accept-Ranges': 'bytes'
+    'Accept-Ranges': 'bytes',
+    'Access-Control-Allow-Origin': '*' // gs:// is only reachable from inside the app
   }
   let start = 0, end = size - 1, status = 200
   const match = range?.match(/^bytes=(\d*)-(\d*)$/)

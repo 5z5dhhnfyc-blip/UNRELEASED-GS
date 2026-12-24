@@ -5,7 +5,8 @@ import { Art, IconButton } from './ui'
 const fill = (value: number, max: number) =>
   ({ ['--fill' as string]: `${max ? (value / max) * 100 : 0}%` })
 
-export function PlayerBar({ queueOpen, toggleQueue }: { queueOpen: boolean; toggleQueue(): void }) {
+export function PlayerBar({ queueOpen, toggleQueue, autoMix, toggleAutoMix }:
+  { queueOpen: boolean; toggleQueue(): void; autoMix: boolean; toggleAutoMix(): void }) {
   const { player, byId, act } = useApp()
   const state = usePlayer()
   const track = byId.get(state.queue[state.index])
@@ -48,6 +49,8 @@ export function PlayerBar({ queueOpen, toggleQueue }: { queueOpen: boolean; togg
         </div>
       </div>
       <div className="extras">
+        <IconButton icon="mix" label={autoMix ? 'AutoMix on' : 'AutoMix off'} active={autoMix}
+          aria-pressed={autoMix} onClick={toggleAutoMix} />
         <IconButton icon="queue" label="Queue" active={queueOpen} onClick={toggleQueue} />
         <IconButton icon={state.volume ? 'volume' : 'mute'} label={state.volume ? 'Mute' : 'Unmute'} onClick={mute} />
         <input type="range" aria-label="Volume" min={0} max={1} step={0.01} value={state.volume}

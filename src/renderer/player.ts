@@ -1,4 +1,6 @@
 // Playback engine. Lives outside React so music keeps playing across page changes.
+import type { MixPlan } from './automix'
+
 export type Repeat = 'off' | 'all' | 'one'
 
 export interface AudioLike {
@@ -6,6 +8,7 @@ export interface AudioLike {
   play(): Promise<void>; pause(): void; load(): void
   removeAttribute(name: string): void
   addEventListener(type: string, listener: () => void): void
+  crossfade?(url: string, plan: MixPlan): void
 }
 
 export interface PlayerState {
@@ -116,6 +119,27 @@ export class Player {
     else if (index > 0) this.load(index - 1)
     else if (repeat === 'all' && queue.length) this.load(queue.length - 1)
     else this.seek(0)
+  }
+
+  /** The song that would follow the current one on its own. */
+  get upcomingId(): number | null {
+    const { queue, index, repeat } = this.state
+    if (index < 0 || repeat === 'one') return null
+    return queue[index + 1] ?? (repeat === 'all' && queue.length > 1 ? queue[0] : null)
+  }
+
+  /** Call often while AutoMix is on. Begins the blend once the planned point is reached. */
+  checkMix(planFor: (from: number, to: number) => MixPlan | null) {
+    const from = this.currentId, to = this.upcomingId
+    if (!this.state.playing || from === null || to === null || !this.audio.crossfade) return
+    const plan = planFor(from, to)
+    // Seeking past the blend point plays the ending normally.
+    if (!plan || this.audio.currentTime < plan.startAt || this.audio.currentTime > plan.startAt + 1) return
+    // The timer fires a little late, so start the next song that much further in.
+    const inAt = plan.inAt + (this.audio.currentTime - plan.startAt) * plan.rate
+    this.set({ index: (this.state.index + 1) % this.state.queue.length, time: inAt, duration: 0 })
+    this.audio.crossfade(this.urlFor(to), { ...plan, inAt })
+    this.hooks.onStart(to)
   }
 
   private ended() {

@@ -21,6 +21,7 @@ const paths = {
   volume: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11',
   mute: 'M4 9v6h4l5 4V5L8 9zM16.500 9.500l5 5M21.500 9.500l-5 5',
   queue: 'M4 6h16M4 12h16M4 18h9',
+  mix: 'M3 7c8 0 10 10 18 10M3 17c8 0 10-10 18-10',
   plus: 'M12 5v14M5 12h14',
   folder: 'M3 6h6l2 2h10v11H3z',
   more: 'M5 12h.01M12 12h.01M19 12h.01',

@@ -61,6 +61,8 @@ MP3, WAV, FLAC, M4A/AAC, OGG, Opus and WebM. AIFF, WMA, APE and Apple Lossless a
 | 5 Spotify and Apple Music | Not started |
 | 6 Windows installer | Configured, not yet run on Windows |
 
+**AutoMix** (the crossed-curves button in the player) trims silence, matches tempo within 6%, lines up beats and crossfades. Songs in order on the same album are left alone. Beat matching is estimated and works best on music with a steady beat.
+
 Gapless playback is not implemented yet.
 
 ## Verification

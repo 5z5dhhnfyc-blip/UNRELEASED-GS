@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LibraryState, Track } from '../shared/types'
+import { getAnalysis, prepare } from './analyzer'
+import { planMix } from './automix'
+import { Mixer } from './mixer'
 import { albumKey, Context, plural, type AppContext, type MenuItem, type Page } from './app-context'
 import { Ambient } from './components/Ambient'
 import { ContextMenu, Dialog, ImportStatus, Toasts, type DialogSpec, type Toast } from './components/overlays'
@@ -45,7 +48,7 @@ export function App() {
   const [player] = useState(() => {
     let volume = 0.8
     try { volume = Number(localStorage.getItem('volume') ?? 0.8) } catch { /* storage unavailable */ }
-    return new Player(new Audio(), id => window.gs.trackUrl(id), {
+    return new Player(new Mixer([new Audio(), new Audio()]), id => window.gs.trackUrl(id), {
       onStart: id => { window.gs.markPlayed(id).then(reload).catch(fail) },
       onError: id => notify(`Could not play “${tracksRef.current.find(t => t.id === id)?.title ?? 'song'}”. The file may be missing or damaged.`, true)
     }, volume)
@@ -56,6 +59,33 @@ export function App() {
   useEffect(() => player.subscribe(() => {
     try { localStorage.setItem('volume', String(player.state.volume)) } catch { /* ignore */ }
   }), [player])
+
+  const [autoMix, setAutoMix] = useState(() => {
+    try { return localStorage.getItem('automix') === 'on' } catch { return false }
+  })
+  const toggleAutoMix = () => {
+    setAutoMix(!autoMix)
+    try { localStorage.setItem('automix', autoMix ? 'off' : 'on') } catch { /* ignore */ }
+    notify(autoMix ? 'AutoMix off' : 'AutoMix on. Songs will blend into each other.')
+  }
+  useEffect(() => {
+    if (!autoMix) return
+    const timer = setInterval(() => {
+      const from = player.currentId, to = player.upcomingId
+      if (from === null || to === null) return
+      prepare(from)
+      prepare(to)
+      player.checkMix((a, b) => {
+        const out = getAnalysis(a), next = getAnalysis(b)
+        const x = tracksRef.current.find(t => t.id === a), y = tracksRef.current.find(t => t.id === b)
+        // Songs that run in order on one album keep their own transitions.
+        const inOrder = x && y && x.album !== 'Unsorted' && x.album === y.album &&
+          x.trackNo != null && y.trackNo === x.trackNo + 1
+        return out && next && !inOrder ? planMix(out, next) : null
+      })
+    }, 50)
+    return () => clearInterval(timer)
+  }, [autoMix, player])
 
   // Tell the main process what is playing, for Discord. Also resends after a seek.
   useEffect(() => {
@@ -258,7 +288,7 @@ export function App() {
         </div>
 
         {queueOpen && <QueuePanel close={() => setQueueOpen(false)} />}
-        <PlayerBar queueOpen={queueOpen} toggleQueue={() => setQueueOpen(o => !o)} />
+        <PlayerBar autoMix={autoMix} toggleAutoMix={toggleAutoMix} queueOpen={queueOpen} toggleQueue={() => setQueueOpen(o => !o)} />
         {dragging && <div className="drop-veil">Drop to add to your library</div>}
         <ImportStatus />
         {menu && <ContextMenu {...menu} close={() => setMenu(null)} />}

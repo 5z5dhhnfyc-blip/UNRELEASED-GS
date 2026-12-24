@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer, type Socket } from 'node:net'
 import { DiscordPresence, toActivity } from '../src/main/discord'
+import { analyze, planMix } from '../src/renderer/automix'
+import { Mixer, type Deck } from '../src/renderer/mixer'
 import { Library } from '../src/main/library'
 import { serveFile } from '../src/main/stream'
 import { Player, type AudioLike } from '../src/renderer/player'
@@ -140,4 +142,66 @@ test('discord presence handshake, activity and privacy', async () => {
   presence.close()
   peer?.destroy()
   server.close()
+})
+
+/** A click track with silence at both ends. */
+function clicks(bpm: number, seconds: number, rate = 11025) {
+  const out = new Float32Array((seconds + 3) * rate)
+  for (let beat = 0; beat * 60 / bpm < seconds; beat++) {
+    const at = Math.round((1 + beat * 60 / bpm) * rate)
+    for (let i = 0; i < 600; i++) out[at + i] = Math.sin(i * 0.5) * Math.exp(-i / 120)
+  }
+  return out
+}
+
+test('automix finds tempo and silence, and plans a beat-aligned blend', () => {
+  const a = analyze(clicks(120, 40), 11025), b = analyze(clicks(124, 40), 11025)
+  assert.ok(Math.abs(a.bpm - 120) < 1, `bpm ${a.bpm}`)
+  assert.ok(Math.abs(b.bpm - 124) < 1, `bpm ${b.bpm}`)
+  assert.ok(Math.abs(a.start - 1) < 0.05)
+  const plan = planMix(a, b)!
+  assert.ok(Math.abs(plan.rate - 120 / 124) < 0.01)
+  assert.ok(Math.abs(plan.fade - 8) < 0.6, `fade ${plan.fade}`)
+  const beats = (plan.startAt - 1) / 0.5
+  const errorMs = Math.abs(beats - Math.round(beats)) * 500
+  assert.ok(errorMs < 30, `blend starts ${errorMs} ms off the beat`)
+  assert.equal(planMix(a, analyze(clicks(90, 40), 11025))!.rate, 1)
+  assert.equal(planMix(a, analyze(new Float32Array(11025 * 5), 11025)), null)
+})
+
+test('automix hands over between two decks without ending playback', () => {
+  const deck = () => {
+    const d = {
+      src: '', currentTime: 0, duration: 100, volume: 1, playbackRate: 1, paused: true,
+      play: async () => { d.paused = false }, pause: () => { d.paused = true }, load() {},
+      removeAttribute: () => { d.src = '' }, handlers: {} as Record<string, () => void>,
+      addEventListener: (type: string, fn: () => void) => { d.handlers[type] = fn }
+    }
+    return d
+  }
+  const one = deck(), two = deck()
+  let clockMs = 0
+  const mixer = new Mixer([one, two] as unknown as [Deck, Deck], () => clockMs)
+  const started: number[] = []
+  const player = new Player(mixer, id => `t/${id}`, { onStart: id => { started.push(id) }, onError() {} }, 0.5)
+  player.playList([1, 2])
+  one.handlers.play()
+  one.currentTime = 90.02
+  player.checkMix(() => ({ startAt: 90, fade: 8, inAt: 2, rate: 1 }))
+  assert.equal(player.currentId, 2)
+  assert.deepEqual(started, [1, 2])
+  assert.ok(Math.abs(two.currentTime - 2.02) < 1e-6)
+  clockMs = 4000
+  mixer.tick()
+  assert.ok(Math.abs(one.volume - two.volume) < 1e-9 && two.volume > 0.3)
+  one.handlers.ended() // the outgoing song finishing must not skip anything
+  assert.equal(player.currentId, 2)
+  player.pause()
+  assert.ok(one.paused && two.paused)
+  player.resume()
+  clockMs = 20000
+  mixer.tick()
+  assert.equal(mixer.mixing, false)
+  assert.equal(two.volume, 0.5)
+  assert.equal(one.src, '')
 })
