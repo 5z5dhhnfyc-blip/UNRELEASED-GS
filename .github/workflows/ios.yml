@@ -1,0 +1,53 @@
+name: iPhone
+
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'src/renderer/**', 'src/shared/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iphone
+
+jobs:
+  ios:
+    runs-on: macos-26
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm run build
+      - name: Create the Xcode project
+        run: |
+          npx cap add ios
+          npx cap sync ios
+          python3 scripts/prepare-ios.py
+      - name: Build without signing (AltStore signs it with your Apple ID)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            MARKETING_VERSION=0.1.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package the .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry UNRELEASED-GS.ipa Payload
+      # Not marked "latest", so the Windows app's updater never sees it.
+      - name: Publish
+        run: >
+          gh release create "ios-${{ github.run_number }}" UNRELEASED-GS.ipa
+          --title "iPhone build ${{ github.run_number }}"
+          --notes "Install with AltStore."
+          --target "$GITHUB_SHA"
+          --latest=false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

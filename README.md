@@ -69,3 +69,7 @@ Gapless playback is not implemented yet.
 
 Tested on Linux: the library, streaming and player tests, plus the interface in Chromium against the real library code.
 **Not yet run:** the Electron shell, the `music-metadata` tag reader, Windows media keys, drag and drop, and a full React type check.
+
+## iPhone
+
+See [IPHONE.md](IPHONE.md). The app lives in `mobile/` and reuses the player engine in `src/`.

@@ -3,3 +3,6 @@ dist/
 dist-tests/
 release/
 *.log
+mobile/ios/
+mobile/www/
+mobile/build/
